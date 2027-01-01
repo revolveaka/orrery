@@ -69,6 +69,7 @@ jobs:
   # The real thing: the previous version, installed like a user would have it, must turn into the new one by itself.
   update-check:
     needs: [build, publish]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && needs.publish.result != 'failure' }}
     runs-on: windows-latest
     timeout-minutes: 12
     steps:
