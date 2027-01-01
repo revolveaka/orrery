@@ -64,8 +64,12 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", V: "v${{ needs.build.outputs.version }}" }
         run: |
           # Files first, visible second, so nobody ever sees a half-finished release.
-          gh release create "$V" release/Orrery.exe release/update.json --draft --target "$GITHUB_SHA" --title "Orrery ${V#v}" --notes-file release/notes.md
-          gh release edit "$V" --draft=false --latest
+          for try in 1 2 3 4 5; do
+            gh release view "$V" >/dev/null 2>&1 || gh release create "$V" --draft --target "$GITHUB_SHA" --title "Orrery ${V#v}" --notes-file release/notes.md || true
+            if gh release upload "$V" release/Orrery.exe release/update.json --clobber && gh release edit "$V" --draft=false --latest; then exit 0; fi
+            echo "GitHub did not accept the release, attempt $try. Trying again."; sleep $((try * 15))
+          done
+          echo "::error::The release could not be published"; exit 1
   # The real thing: the previous version, installed like a user would have it, must turn into the new one by itself.
   update-check:
     needs: [build, publish]
