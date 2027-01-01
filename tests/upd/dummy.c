@@ -2,7 +2,9 @@
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
-int main(int c, char **v) { char p[MAX_PATH]; GetModuleFileNameA(0, p, MAX_PATH); strcat(p, ".log"); FILE *f = fopen(p, "a"); fprintf(f, KIND); for (int i = 1; i < c; i++) fprintf(f, " %s", v[i]); fprintf(f, "\n"); fclose(f);
+#define TEXT1(x) #x
+#define TEXT2(x) TEXT1(x)
+int main(int c, char **v) { char p[MAX_PATH]; GetModuleFileNameA(0, p, MAX_PATH); strcat(p, ".log"); FILE *f = fopen(p, "a"); fprintf(f, TEXT2(KIND)); for (int i = 1; i < c; i++) fprintf(f, " %s", v[i]); fprintf(f, "\n"); fclose(f);
 #ifdef CRASH
   return 3;
 #endif
