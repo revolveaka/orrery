@@ -2,6 +2,9 @@
 
 The newest entry is what Vesper reads out after an update. Keep each line short and plain.
 
+## 1.2.3
+- Everything fits on small screens
+
 ## 1.2.2
 - Starting with Windows now really stays in the tray
 - The window opens in the middle of the screen

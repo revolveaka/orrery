@@ -6,7 +6,7 @@ export const NODES = [
   ['storage', 'Storage'], ['health', 'Health'], ['startup', 'Startup'], ['windows', 'Windows'], ['network', 'Network']
 ];
 // hand-placed: x, y, z, size. Irregular on purpose, so it reads as a star chart and not a clock face.
-const POS = { cpu: [-2.75, 1.75, .5, 1.1], gpu: [2.6, 1.95, -.3, 1.1], gaming: [-.1, 2.75, -1.1, .85], ram: [-4.05, -.15, -.7, 1], background: [-1.55, -1.45, 1, .75], storage: [-3.05, -2.2, -.9, .95], health: [.2, -2.6, .3, .75], startup: [1.75, -1.35, 1.1, .75], windows: [4, -.3, .2, 1], network: [3, -2.15, -.8, .95] };
+const POS = { cpu: [-2.75, 1.75, .5, 1.1], gpu: [2.6, 1.95, -.3, 1.1], gaming: [-.1, 2.75, -1.1, .85], ram: [-4.05, -.15, -.7, 1], background: [-1.5, -1.3, 1, .75], storage: [-3.05, -2.4, -.9, .95], health: [.2, -2.6, .3, .75], startup: [1.75, -1.2, 1.1, .75], windows: [4, -.3, .2, 1], network: [3, -2.35, -.8, .95] };
 const LINKS = [['cpu', 'ram'], ['cpu', 'gaming'], ['gpu', 'gaming'], ['gpu', 'windows'], ['ram', 'background'], ['background', 'storage'], ['storage', 'health'], ['health', 'network'], ['startup', 'windows'], ['startup', 'health'], ['windows', 'network'], ['background', 'health'], ['cpu', 'background'], ['gpu', 'startup']];
 export const COLORS = { normal: '#4fe0f2', optimized: '#5fe39a', warn: '#ffb84d', critical: '#ff5a5a' };
 
@@ -68,7 +68,7 @@ export class Orrery {
   pick(e) { const b = this.canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let best = null, d = 46; for (const id in this.node) { const s = this.node[id].screen; if (!s) continue; const q = Math.hypot(s[0] - x, s[1] - y); if (q < d) { d = q; best = id; } } return best; }
   hover(id) { this.hov = id; for (const k in this.el) this.el[k].classList.toggle('hov', k === id); this.onHover && this.onHover(id); }
   select(id) { this.sel = id; for (const k in this.el) this.el[k].classList.toggle('sel', k === id); }
-  resize() { const p = this.canvas.parentElement, w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; const chat = document.body.classList.contains('chat'), need = Math.max(7.5, 9 / (Math.max(360, w - (chat ? 400 : 590)) / h)); this.cam.setViewOffset(w, h, chat ? -75 : 0, Math.min(40, h * .045), w, h); this.dist = need / (2 * Math.tan(MathUtils.degToRad(19))) * 1.0; this.cam.updateProjectionMatrix(); this.u.px.value = this.r.getPixelRatio() * Math.min(1.25, h / 760); this.frame(0, true); }
+  resize() { const p = this.canvas.parentElement, w = p.clientWidth, h = p.clientHeight; if (!w || !h) return; this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; const chat = document.body.classList.contains('chat'), need = Math.max(7.5, (w < 1190 && !chat ? 11 : 9) / (Math.max(360, w - (chat ? 400 : 590)) / h)); this.cam.setViewOffset(w, h, chat ? -75 : 0, Math.min(40, h * .045), w, h); this.dist = need / (2 * Math.tan(MathUtils.degToRad(19))) * 1.0; this.cam.updateProjectionMatrix(); this.u.px.value = this.r.getPixelRatio() * Math.min(1.25, h / 760); this.frame(0, true); }
   set(data) { // {id:{status,load 0..1,text}}
     const c = new Color(); for (const id in data) { const n = this.node[id], d = data[id]; if (!n) continue; this.load[id] = d.load || 0; c.set(COLORS[d.status] || COLORS.normal).toArray(this.cols, n.i * 3); const e = this.el[id]; e.lastChild.textContent = d.text || ''; e.dataset.status = d.status || 'normal'; }
   }
