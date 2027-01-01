@@ -2,6 +2,9 @@
 
 The newest entry is what Vesper reads out after an update. Keep each line short and plain.
 
+## 1.2.1
+- Vesper gets her voice back by herself if your speakers or headset were unplugged
+
 ## 1.2.0
 - Orrery updates itself from now on
 - If a new version does not start, the old one comes back by itself

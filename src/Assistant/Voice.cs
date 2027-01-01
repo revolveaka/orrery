@@ -65,13 +65,22 @@ namespace Orrery.Assistant
                     try
                     {
                         Set(_v, "Voice", _tokens[Choose()]); Set(_v, "Volume", Clamp(Config.Int("voiceVolume", 80), 0, 100)); Set(_v, "Rate", Clamp(Config.Int("voiceRate", 0), -5, 6));
-                        Do(_v, "Speak", "<pitch absmiddle=\"" + Clamp(Config.Int("voicePitch", -3), -10, 10) + "\">" + System.Security.SecurityElement.Escape(Readable(job.Text)) + "</pitch>", 1 | 2 | 8); Raise(true, null);
+                        Do(_v, "Speak", Markup(job.Text), 1 | 2 | 8); Raise(true, null);
                         while (!Convert.ToBoolean(Do(_v, "WaitUntilDone", 60))) if (_stop || _quit) { Do(_v, "Speak", "", 1 | 2); break; }
                     }
-                    catch (Exception e) { Log.Warn("Speech failed: " + Inner(e)); Available = false; Raise(false, job.Text); continue; }
+                    catch (Exception e) { string why = Inner(e); if (why != _lastError) Log.Warn("Speech failed, will try again next time: " + why); _lastError = why; Raise(false, job.Text); continue; }
+                    _lastError = null;
                     Raise(false, null);
                 }
             }
+        }
+        string _lastError;
+        static string Markup(string t) { return "<pitch absmiddle=\"" + Clamp(Config.Int("voicePitch", -3), -10, 10) + "\">" + System.Security.SecurityElement.Escape(Readable(t)) + "</pitch>"; }
+        /// <summary>Writes speech to a WAV file with the same voice and settings. Used to test speech on machines without speakers.</summary>
+        public bool Render(string text, string wav)
+        {
+            if (Voices().Count == 0) return false; object v = Activator.CreateInstance(Type.GetTypeFromProgID("SAPI.SpVoice")), f = Activator.CreateInstance(Type.GetTypeFromProgID("SAPI.SpFileStream")); Do(f, "Open", wav, 3, false);
+            try { Set(v, "AudioOutputStream", f); Set(v, "Voice", _tokens[Choose()]); Do(v, "Speak", Markup(text), 8); } finally { Do(f, "Close"); } return true;
         }
         void Raise(bool on, string fallback) { var h = Speaking; if (h != null) h(on, fallback); }
         static int Clamp(int v, int a, int b) { return Math.Max(a, Math.Min(b, v)); }

@@ -66,3 +66,13 @@ jobs:
           # Files first, visible second, so nobody ever sees a half-finished release.
           gh release create "$V" release/Orrery.exe release/update.json --draft --target "$GITHUB_SHA" --title "Orrery ${V#v}" --notes-file release/notes.md
           gh release edit "$V" --draft=false --latest
+  # The real thing: the previous version, installed like a user would have it, must turn into the new one by itself.
+  update-check:
+    needs: [build, publish]
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: ./tests/update.ps1 "${{ needs.build.outputs.version }}"

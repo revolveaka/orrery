@@ -2,6 +2,10 @@
 
 A Windows 10/11 (64-bit) optimizer with a live 3D system chart. One file, no installer, no kernel driver, no telemetry.
 
+## Get it
+
+**[Download Orrery.exe](https://github.com/revolveaka/orrery/releases/latest/download/Orrery.exe)**. You only need to do this once. It updates itself from then on.
+
 ## Run it
 
 Double-click `Orrery.exe`. It is not code-signed, so SmartScreen may say "Windows protected your PC": choose **More info**, then **Run anyway**. It needs Microsoft Edge WebView2, which Windows 11 includes and most Windows 10 PCs have. Orrery offers the download page if it is missing.
