@@ -39,7 +39,7 @@ namespace Orrery.Assistant
             }
             finally { Interlocked.Exchange(ref _busy, 0); }
         }
-        public static void Remove() { string root = Path.Combine(Paths.Data, "voice"); if (Directory.Exists(root)) { File.Delete(Mark); Directory.Delete(root, true); } }
+        public static void Remove() { string root = Path.Combine(Paths.Data, "voice"); if (!Directory.Exists(root)) return; if (File.Exists(Mark)) File.Delete(Mark); for (int i = 0; ; i++) try { Directory.Delete(root, true); return; } catch (Exception e) { if (i >= 12 || !(e is IOException || e is UnauthorizedAccessException)) throw new InvalidOperationException("Some voice files are still in use. Try again in a moment."); Thread.Sleep(250); } }
         static void Download(string url, string file, Action<double, string> progress, CancellationToken ct)
         {
             try
@@ -162,7 +162,7 @@ namespace Orrery.Assistant
             }
             finally { _idle.Change(IdleMs, Timeout.Infinite); }
         }
-        public void Close() { lock (_gate) { var p = _p; _p = null; Ready = false; if (p == null) return; try { if (!p.HasExited) p.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } p.Dispose(); } }
+        public void Close() { lock (_gate) { var p = _p; _p = null; Ready = false; if (p == null) return; try { if (!p.HasExited) { p.Kill(); p.WaitForExit(4000); } } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } p.Dispose(); } }
         public void Dispose() { _idle.Dispose(); Close(); }
     }
 }
