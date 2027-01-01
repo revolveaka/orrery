@@ -14,11 +14,17 @@ namespace Orrery.Gaming
     public static class GameLibrary
     {
         static List<Game> _cache;
+        // Steam also sells programs. These run for hours in the background and must not count as playing.
+        static readonly HashSet<string> SteamTools = new HashSet<string> { "431960", "250820", "228980", "629520", "1905180", "365670", "993090", "223850", "1325860", "908520", "431730", "227260", "1360220", "607380", "1173510", "388080", "280680", "1009850", "868020", "616720", "1070560", "1391110", "1628350", "1493710" };
+        static readonly Regex ToolName = new Regex(@"^(Wallpaper Engine|SteamVR|Soundpad|OBS Studio|Blender|Lossless Scaling|3DMark|VTube Studio|fpsVR|Aseprite|DisplayFusion|Krita|Borderless Gaming|MyDockFinder|OVR ?Toolkit|XSOverlay|Live2DViewerEX|Desktop Mate|Rainmeter|Process Lasso|Voicemod|PC Building.*Tool|.*(Dedicated Server|Soundtrack|SDK|Editor))$", RegexOptions.IgnoreCase);
+        public static bool IsTool(Game g) { return g.Source == "Steam" && (SteamTools.Contains(g.Id.Substring(6)) || ToolName.IsMatch(g.Name)); }
+        public static void Hide(string id) { Config.Change(c => { var l = c.Arr("notGames"); if (!l.Contains(id)) l.Add(id); c["notGames"] = l; }); All(true); }
+        public static void ShowHidden() { Config.Change(c => c.Remove("notGames")); All(true); }
         public static List<Game> All(bool rescan = false)
         {
             if (_cache != null && !rescan) return _cache; var r = new List<Game>();
             foreach (Action<List<Game>> f in new Action<List<Game>>[] { Steam, Epic, Gog, Ubisoft, Xbox, Roblox, Riot, Manual }) try { f(r); } catch (Exception e) { Log.Error("Game scan (" + f.Method.Name + ")", e); }
-            return _cache = r.GroupBy(g => g.Id).Select(g => g.First()).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            var hide = new HashSet<string>(Config.With(c => c.Strs("notGames").ToList())); return _cache = r.Where(g => !hide.Contains(g.Id) && !IsTool(g)).GroupBy(g => g.Id).Select(g => g.First()).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
         }
         public static IEnumerable<KeyValuePair<string, string>> Vdf(string text) { foreach (Match m in Regex.Matches(text, "\"([^\"]+)\"\\s+\"((?:[^\"\\\\]|\\\\.)*)\"")) yield return new KeyValuePair<string, string>(m.Groups[1].Value, m.Groups[2].Value.Replace("\\\\", "\\")); }
         static void Steam(List<Game> r)
@@ -153,6 +159,9 @@ namespace Orrery.Gaming
         public event Action<J> Started, Ended; public volatile bool Capturing; DateTime _start; public volatile string ManualProfile; readonly object _gate = new object();
         public GameWatcher(Telemetry t) { _tm = t; t.Tick += OnTick; Privileged.Admin.Event += (ev, d) => { if (ev == "frames") Frames.Push((J)d); if (ev == "elevated" && !(bool)d) Capturing = false; }; }
         public Game Current { get { return _game; } }
+        volatile string _dropped;
+        /// <summary>The user says this is not a game: end the session now and put the settings back.</summary>
+        public void Drop(string id) { _dropped = id; }
         volatile bool _again;
         /// <summary>Re-check programs that are already running, for example after a game was added.</summary>
         public void LookAgain() { _again = true; }
@@ -170,6 +179,7 @@ namespace Orrery.Gaming
                         var g = _game != null && GameLibrary.Matches(_game, p.Name, path) ? _game : GameLibrary.All().FirstOrDefault(x => GameLibrary.Matches(x, p.Name, path)); if (g == null) continue;
                         if (_game == null) Begin(g, p, procs); else if (_game.Id == g.Id) _pids.Add(p.Pid);
                     }
+                if (_game != null && _dropped == _game.Id) { _dropped = null; Finish(procs); }
                 if (_seen.Count > 20000) { _seen.Clear(); }
                 if (_game != null)
                 {

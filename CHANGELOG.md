@@ -2,6 +2,11 @@
 
 The newest entry is what Vesper reads out after an update. Keep each line short and plain.
 
+## 1.2.5
+- Wallpaper Engine and other Steam tools no longer count as games
+- A "Not a game" button for anything else that is mistaken for one
+- Opening a newer Orrery now replaces an older one that is still running
+
 ## 1.2.4
 - Uses even less memory and power while it waits in the tray
 

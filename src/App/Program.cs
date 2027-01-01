@@ -36,12 +36,24 @@ namespace Orrery.App
         {
             Update.Release next = null; string staged = null; bool hidden = false; bool first; using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\Orrery.Show")) using (var mx = new Mutex(true, "Local\\Orrery.Single", out first))
             {
-                if (!first) { show.Set(); return 0; }
+                if (!first && !Takeover(show, mx)) { show.Set(); return 0; }
                 Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.ThreadException += (s, e) => Log.Error("UI", e.Exception);
                 Log.Info("Orrery " + Api.Version + " on Windows build " + Win.Build); var shell = new Shell(tray, show, confirm, rolledBack); Application.Run(shell); next = shell.Next; staged = shell.Staged; hidden = shell.NextHidden; if (next != null) mx.ReleaseMutex(); GC.KeepAlive(mx);
             }
             // The window, its browser and the single-instance lock are gone now, so the new version can take over cleanly.
             if (next != null) Orrery.Update.Updater.Install(next, staged, System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName, hidden); return 0;
+        }
+        /// <summary>A newer copy replaces an older one that is still in the tray. Returns false when the running copy is just as new.</summary>
+        static bool Takeover(EventWaitHandle show, Mutex mx)
+        {
+            var me = System.Diagnostics.Process.GetCurrentProcess(); var old = new List<System.Diagnostics.Process>();
+            foreach (var p in System.Diagnostics.Process.GetProcesses())
+                try { if (p.Id == me.Id || p.SessionId != me.SessionId) continue; string f = Win.ProcessPath(p.Id); if (f == null) continue; var v = System.Diagnostics.FileVersionInfo.GetVersionInfo(f); Version n; if (v.ProductName == "Orrery" && Version.TryParse(v.FileVersion, out n) && n < new Version(Ver.Number + ".0")) old.Add(p); } catch (Exception) { }
+            if (old.Count == 0) return false; Log.Info("Replacing an older running copy");
+            // Bring its window up, then close it the clean way, so it puts any gaming settings back itself.
+            show.Set(); Thread.Sleep(2000);
+            foreach (var p in old) try { p.Refresh(); p.CloseMainWindow(); if (!p.WaitForExit(10000)) { p.Kill(); p.WaitForExit(5000); } } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception e) { Log.Warn("Older copy would not close: " + e.Message); return false; }
+            try { return mx.WaitOne(8000); } catch (AbandonedMutexException) { return true; }
         }
         public static byte[] Res(string name) { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name)) { if (s == null) return null; var b = new byte[s.Length]; int n = 0, r; while (n < b.Length && (r = s.Read(b, n, b.Length - n)) > 0) n += r; return b; } }
     }

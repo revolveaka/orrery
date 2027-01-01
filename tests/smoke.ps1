@@ -17,5 +17,9 @@ $s = New-Object IO.MemoryStream; $m.Save($s, [Drawing.Imaging.ImageFormat]::Jpeg
 if (-not $p.HasExited) { Stop-Process $p -Force }
 if (-not $good) { throw 'Closing to the tray, sleeping or reopening did not work' }
 Start-Sleep 3; $q = Start-Process (Resolve-Path out/Orrery.exe) '--tray' -PassThru; Start-Sleep 20; $q.Refresh(); $tray = -not $q.HasExited -and $q.MainWindowHandle -eq 0 -and (Seen 'Started in the tray'); if (-not $q.HasExited) { Stop-Process $q -Force }
+# An older copy is sitting in the tray and the user opens the new one: the new one must win.
+$od = New-Item -ItemType Directory testrun/older -Force; Invoke-WebRequest 'https://github.com/revolveaka/orrery/releases/download/v1.2.4/Orrery.exe' -OutFile "$od/Orrery.exe"; $o = Start-Process "$od/Orrery.exe" '--tray' -PassThru; Start-Sleep 12
+$n = Start-Process (Resolve-Path out/Orrery.exe) -PassThru; Start-Sleep 22; $o.Refresh(); $n.Refresh(); $won = $o.HasExited -and -not $n.HasExited -and $n.MainWindowHandle -ne 0; "Old copy closed: $($o.HasExited). New copy running: $(-not $n.HasExited), window: $($n.MainWindowHandle)"; Get-Process Orrery -ErrorAction SilentlyContinue | Stop-Process -Force
+if (-not $won) { throw 'The new copy did not replace the older one' }
 if (-not $tray) { throw 'Starting in the tray opened a window or stopped' }
 if (-not $ok) { throw 'The window never reported that it was running' }; 'The window opened and the interface is running.'
