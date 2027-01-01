@@ -56,4 +56,4 @@ On Windows: `cd webui && npm install && bash build.sh`, then `dotnet build -c Re
 
 ## Third-party parts
 
-Three.js (MIT), Saira typeface (SIL OFL 1.1), Microsoft WebView2 SDK (Microsoft licence, unmodified signed files). The optional voice pack has its own notice in `voice/NOTICE.txt`.
+Three.js (MIT), Saira typeface (SIL OFL 1.1), Microsoft WebView2 SDK (Microsoft licence, unmodified signed files). The optional voices have their own notices in `voice/`. The Irish voice is Jenny (Dioco).

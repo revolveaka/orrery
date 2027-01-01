@@ -2,6 +2,11 @@
 
 The newest entry is what Vesper reads out after an update. Keep each line short and plain.
 
+## 1.4.0
+- 19 American voices and an Irish woman called Jenny
+- Every voice is equally loud now
+- You are told if the natural voice fails, instead of it quietly going robotic
+
 ## 1.3.0
 - A natural British voice that sounds like a person. Get it in Settings, under Assistant
 - Eight voices to choose from, all running on your own PC

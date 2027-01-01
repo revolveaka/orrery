@@ -29,7 +29,7 @@ namespace Orrery.App
             AppDomain.CurrentDomain.AssemblyResolve += (s, e) => { var b = Res("lib/" + new AssemblyName(e.Name).Name + ".dll"); return b == null ? null : Assembly.Load(b); };
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Error("Unhandled", e.ExceptionObject as Exception);
             if (args.Length == 4 && args[0] == "--broker") { int pid; return int.TryParse(args[2], out pid) ? Privileged.BrokerServer.Run(args[1], pid, args[3]) : 2; }
-            if (args.Length == 2 && args[0] == "--voice") { int pid; return int.TryParse(args[1], out pid) ? Assistant.NaturalHost.Run(pid, Assistant.VoicePack.Dir) : 2; }
+            if (args.Length == 3 && args[0] == "--voice") { int pid; return int.TryParse(args[1], out pid) ? Assistant.NaturalHost.Run(pid, args[2]) : 2; }
             int u = Array.IndexOf(args, "--updated"); return Ui(args.Contains("--tray"), u >= 0 && u + 1 < args.Length ? args[u + 1] : null, args.Contains("--rolledback"));
         }
         [MethodImpl(MethodImplOptions.NoInlining)]

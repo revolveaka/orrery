@@ -14,8 +14,10 @@ namespace Orrery.Assistant
         sealed class Job { public string Text; public bool Force; }
         readonly LinkedList<Job> _q = new LinkedList<Job>(); readonly object _gate = new object(); readonly AutoResetEvent _wake = new AutoResetEvent(false); Thread _t; volatile bool _stop, _quit; List<J> _voices = new List<J>(); readonly ManualResetEvent _listed = new ManualResetEvent(false);
         object _v; readonly List<object> _tokens = new List<object>(); public volatile bool Available; public readonly NaturalVoice Natural = new NaturalVoice(); public volatile bool Quiet;
-        /// <summary>Speaker number of the chosen natural voice, or -1 for a Windows voice.</summary>
-        public static int Person() { if (!VoicePack.Installed) return -1; string id = Config.Str("voiceId", ""); if (id == "") return 26; int n; return id.StartsWith("natural:", StringComparison.Ordinal) && int.TryParse(id.Substring(8), out n) && VoicePack.People.Any(p => p[0] == n.ToString()) ? n : -1; } public event Action<bool, string> Speaking;
+        /// <summary>The chosen natural voice, or null for a Windows voice.</summary>
+        public static Person Person() { if (!VoicePack.Installed) return null; string id = Config.Str("voiceId", ""); int n = VoicePack.Default; if (id != "" && !(id.StartsWith("natural:", StringComparison.Ordinal) && int.TryParse(id.Substring(8), out n))) return null; var p = VoicePack.People.FirstOrDefault(x => x.Id == n); return p != null && VoicePack.CanSpeak(p) ? p : VoicePack.People.First(x => x.Id == VoicePack.Default); }
+        /// <summary>Raised once per problem when the natural voice fails and Windows speech takes over.</summary>
+        public event Action<string> NaturalFailed; public event Action<bool, string> Speaking;
         // Dry and female first, then the butler, then anything that speaks English.
         static readonly string[] Prefer = { "Sonia", "Libby", "Hazel", "Susan", "George", "Ryan", "Catherine", "Zira", "Aria", "Jenny", "David", "Mark" };
 
@@ -62,9 +64,9 @@ namespace Orrery.Assistant
                 _wake.WaitOne(); while (!_quit)
                 {
                     Job job; lock (_gate) { _stop = false; if (_q.Count == 0) break; job = _q.First.Value; _q.RemoveFirst(); } if (!job.Force && !Config.Bool("voiceOn", true)) continue;
-                    int who = Person();
-                    if (who >= 0) try { Natural.Say(Plain(job.Text), who, 1 + Clamp(Config.Int("voiceRate", 0), -5, 6) * .06, Clamp(Config.Int("voicePitch", -3), -10, 10), Clamp(Config.Int("voiceVolume", 80), 0, 100), () => _stop || _quit, () => Raise(true, null)); Raise(false, null); _lastError = null; if (Quiet) Natural.Close(); continue; }
-                        catch (Exception e) { Raise(false, null); string why = Inner(e); if (why != _lastError) Log.Warn("Natural voice failed, using Windows speech: " + why); _lastError = why; }
+                    var who = Person();
+                    if (who != null) try { Natural.Say(Plain(job.Text), who, 1 + Clamp(Config.Int("voiceRate", 0), -5, 6) * .06, Clamp(Config.Int("voicePitch", -3), -10, 10), Clamp(Config.Int("voiceVolume", 80), 0, 100), () => _stop || _quit, () => Raise(true, null)); Raise(false, null); _lastError = null; if (Quiet) Natural.Close(); continue; }
+                        catch (Exception e) { Raise(false, null); string why = Inner(e); if (why != _lastError) { Log.Warn("Natural voice failed, using Windows speech: " + why); var h = NaturalFailed; if (h != null) h(why); } _lastError = why; }
                     // With no usable Windows voice the interface gets the text and tries its own speech instead.
                     if (!Available) { Raise(false, job.Text); continue; }
                     try
