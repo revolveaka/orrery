@@ -119,7 +119,7 @@ namespace Orrery.Monitoring
 
             var ms = new MemStatus { Length = 64 }; GlobalMemoryStatusEx(ref ms); PerfInfo pi; GetPerformanceInfo(out pi, 104); double pg = (double)pi.Page; double pin = _pdh.Get("pages") ?? 0;
             double commit = (double)pi.CommitTotal * pg, limit = (double)pi.CommitLimit * pg, availPct = ms.Total > 0 ? 100.0 * ms.Avail / ms.Total : 100, cPct = limit > 0 ? 100 * commit / limit : 0;
-            string pressure = availPct < 6 || cPct > 93 ? "critical" : availPct < 15 || cPct > 82 || pin > 800 ? "high" : availPct < 30 ? "moderate" : "low";
+            string pressure = availPct < 6 || cPct > 93 ? "critical" : availPct < 15 || cPct > 82 || (pin > 800 && availPct < 25) ? "high" : availPct < 30 ? "moderate" : "low";
             j["ram"] = J.Of("total", ms.Total, "avail", ms.Avail, "used", ms.Total - ms.Avail, "usage", 100 - availPct, "commit", commit, "commitLimit", limit, "cached", (double)pi.SysCache * pg, "hardFaults", pin, "pressure", pressure);
 
             j["gpu"] = Part("graphics", () => GpuSample(procs)); j["disk"] = Part("drives", Disk); j["net"] = Part("network", Net);

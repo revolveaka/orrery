@@ -2,6 +2,11 @@
 
 The newest entry is what Vesper reads out after an update. Keep each line short and plain.
 
+## 1.2.2
+- Starting with Windows now really stays in the tray
+- The window opens in the middle of the screen
+- No more false memory warnings when a program loads
+
 ## 1.2.1
 - Vesper gets her voice back by herself if your speakers or headset were unplugged
 
