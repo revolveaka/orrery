@@ -52,8 +52,17 @@ jobs:
           [IO.File]::WriteAllText("$PWD/release/update.json", $json); [IO.File]::WriteAllText("$PWD/release/notes.md", ($notes | ForEach-Object { "- $_" }) -join "`n"); $json
       - uses: actions/upload-artifact@v4
         with: { name: release, path: "release/*", if-no-files-found: error }
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd webui && npm ci --no-audit --no-fund && bash build.sh
+      - run: pip install -q playwright && playwright install --with-deps chromium && python3 tests/ui/check.py
   publish:
-    needs: build
+    needs: [build, pages]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.fresh == 'yes'
     runs-on: ubuntu-latest
     permissions: { contents: write }
