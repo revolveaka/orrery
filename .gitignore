@@ -1,0 +1,8 @@
+/out/
+/ui/
+/testrun/
+/evidence/
+/release/
+obj/
+bin/
+node_modules/

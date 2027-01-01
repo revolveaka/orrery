@@ -1,0 +1,67 @@
+# Raising the number in src/App/Version.cs on main builds, tests and publishes that version.
+# Every installed copy then picks it up by itself. A version that fails here reaches nobody.
+name: Release
+on:
+  push: { branches: [main] }
+  pull_request: {}
+  workflow_dispatch: {}
+concurrency: { group: "release-${{ github.ref }}", cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs: { version: "${{ steps.v.outputs.version }}", fresh: "${{ steps.v.outputs.fresh }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: v
+        name: Read the version
+        shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          $src = Get-Content src/App/Version.cs -Raw
+          $v = [regex]::Match($src, 'Number = "(\d+\.\d+\.\d+)"').Groups[1].Value; if (-not $v) { throw 'No version number found' }
+          $repo = [regex]::Match($src, 'Repo = "([^"]*)"').Groups[1].Value; if ($repo -ne $env:GITHUB_REPOSITORY) { throw "Version.cs points at '$repo', not at this project. Updates would never arrive." }
+          gh release view "v$v" --json tagName 2>$null | Out-Null; $fresh = if ($LASTEXITCODE -eq 0) { 'no' } else { 'yes' }; $global:LASTEXITCODE = 0
+          "version=$v" >> $env:GITHUB_OUTPUT; "fresh=$fresh" >> $env:GITHUB_OUTPUT; "Version $v, new: $fresh"
+      - name: Build the interface
+        shell: bash
+        run: cd webui && npm ci --no-audit --no-fund && bash build.sh
+      - name: Build the program
+        run: dotnet build Orrery.csproj -c Release -o out
+      - name: Engine tests on real Windows
+        shell: pwsh
+        run: ./tests/windows.ps1
+      - name: Start the real program and wait for its window
+        shell: pwsh
+        run: ./tests/smoke.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: evidence, path: "evidence/*", if-no-files-found: ignore }
+      - name: Describe the release
+        shell: pwsh
+        run: |
+          $v = '${{ steps.v.outputs.version }}'; $f = Get-Item out/Orrery.exe; $section = [regex]::Match((Get-Content CHANGELOG.md -Raw), "(?ms)^## $([regex]::Escape($v))\s*\r?\n(.*?)(?=^## |\z)").Groups[1].Value
+          $notes = @([regex]::Matches($section, '(?m)^- (.+?)\s*$') | ForEach-Object { $_.Groups[1].Value }); if ($notes.Count -eq 0) { throw "CHANGELOG.md has no entry for $v" }
+          if ($f.VersionInfo.FileVersion -ne "$v.0") { throw "The program says $($f.VersionInfo.FileVersion), expected $v.0" }
+          New-Item -ItemType Directory release | Out-Null; Copy-Item $f release/Orrery.exe
+          $json = [ordered]@{ version = $v; sha256 = (Get-FileHash $f -Algorithm SHA256).Hash.ToLower(); size = $f.Length; notes = $notes } | ConvertTo-Json -Compress
+          [IO.File]::WriteAllText("$PWD/release/update.json", $json); [IO.File]::WriteAllText("$PWD/release/notes.md", ($notes | ForEach-Object { "- $_" }) -join "`n"); $json
+      - uses: actions/upload-artifact@v4
+        with: { name: release, path: "release/*", if-no-files-found: error }
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.fresh == 'yes'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: release, path: release }
+      - name: Publish
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", V: "v${{ needs.build.outputs.version }}" }
+        run: |
+          # Files first, visible second, so nobody ever sees a half-finished release.
+          gh release create "$V" release/Orrery.exe release/update.json --draft --target "$GITHUB_SHA" --title "Orrery ${V#v}" --notes-file release/notes.md
+          gh release edit "$V" --draft=false --latest

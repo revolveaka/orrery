@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build on Windows: dotnet build -c Release   (needs the .NET SDK, and restores reference assemblies from NuGet) -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net48</TargetFramework><PlatformTarget>x64</PlatformTarget><LangVersion>7.3</LangVersion>
+    <AssemblyName>Orrery</AssemblyName><RootNamespace>Orrery</RootNamespace><UseWindowsForms>true</UseWindowsForms>
+    <EnableDefaultItems>false</EnableDefaultItems><GenerateAssemblyInfo>false</GenerateAssemblyInfo><GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+    <ApplicationManifest>src\app.manifest</ApplicationManifest><ApplicationIcon>src\orrery.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+    <Reference Include="System.Management" /><Reference Include="System.ServiceProcess" /><Reference Include="System.Security" />
+    <Reference Include="Microsoft.Web.WebView2.Core"><HintPath>lib\Microsoft.Web.WebView2.Core.dll</HintPath><Private>false</Private></Reference><Reference Include="Microsoft.Web.WebView2.WinForms"><HintPath>lib\Microsoft.Web.WebView2.WinForms.dll</HintPath><Private>false</Private></Reference>
+    <PackageReference Condition="'$(NoNuget)' != '1'" Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <EmbeddedResource Include="lib\*.dll" LogicalName="lib/%(Filename)%(Extension)" /><EmbeddedResource Include="ui\*" LogicalName="ui/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+# What changed
+
+The newest entry is what Vesper reads out after an update. Keep each line short and plain.
+
+## 1.2.0
+- Orrery updates itself from now on
+- If a new version does not start, the old one comes back by itself
+
+## 1.1.0
+- Vesper, a sarcastic voice and chat panel that reports every change
+
+## 1.0.0
+- First version
