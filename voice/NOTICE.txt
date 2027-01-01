@@ -6,4 +6,6 @@ Contents and licences:
 - ONNX Runtime by Microsoft, MIT License - https://github.com/microsoft/onnxruntime
 - espeak-ng pronunciation data, GNU GPL v3 - source: https://github.com/espeak-ng/espeak-ng
 
+The speech runtime is statically linked with espeak-ng (GPL v3).
+
 The files are unmodified. They run on your own PC and send nothing anywhere.

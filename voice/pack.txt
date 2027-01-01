@@ -1,1 +1,2 @@
 voice-1
+engine sherpa-onnx 1.13.8, model kokoro v1.0

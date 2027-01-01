@@ -1,7 +1,7 @@
 # Installs the previous release, closes its window to the tray like a user would and expects it to update itself to $new.
 param([string]$new)
 $ErrorActionPreference = 'Stop'; Set-Location "$PSScriptRoot/.."
-$prev = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft|not) | .tag_name' | Where-Object { [version]$_.TrimStart('v') -lt [version]$new } | Sort-Object { [version]$_.TrimStart('v') } -Descending | Select-Object -First 1
+$prev = gh api "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft|not) | .tag_name' | Where-Object { $_ -match '^v\d' } | Where-Object { [version]$_.TrimStart('v') -lt [version]$new } | Sort-Object { [version]$_.TrimStart('v') } -Descending | Select-Object -First 1
 if (-not $prev) { 'There is no earlier version to update from.'; exit 0 }
 Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }' # the X button sends SC_CLOSE, which is not the same as Process.CloseMainWindow
 function Seen($t) { try { [bool](Select-String -Path "$data/logs/app-*.log" -Pattern $t -ErrorAction Stop) } catch { $false } }
