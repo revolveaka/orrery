@@ -2,6 +2,9 @@
 
 The newest entry is what Vesper reads out after an update. Keep each line short and plain.
 
+## 1.2.4
+- Uses even less memory and power while it waits in the tray
+
 ## 1.2.3
 - Everything fits on small screens
 

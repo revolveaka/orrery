@@ -60,7 +60,7 @@ namespace Orrery.App
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); _web.Dock = DockStyle.Fill; _web.DefaultBackgroundColor = BackColor; Controls.Add(_web);
             _tray.Icon = Icon; _tray.Text = "Orrery"; _tray.Visible = true; _tray.DoubleClick += (s, e) => Reveal(); _tray.BalloonTipClicked += (s, e) => Reveal(); var m = new ContextMenuStrip(); m.Items.Add("Open Orrery", null, (s, e) => Reveal()); m.Items.Add(new ToolStripSeparator()); m.Items.Add("Exit", null, (s, e) => { _quit = true; Close(); }); _tray.ContextMenuStrip = m;
             _api.Notify = (t, x) => Ui(() => { _tray.BalloonTipTitle = t; _tray.BalloonTipText = x; _tray.BalloonTipIcon = ToolTipIcon.None; _tray.ShowBalloonTip(4000); }); _api.Event += (e, d) => Post(J.Of("ev", e, "data", d)); _api.BrowseExe = () => (string)Invoke(new Func<string>(() => { using (var f = new OpenFileDialog { Title = "Choose the game's program file", Filter = "Programs (*.exe)|*.exe", CheckFileExists = true }) return f.ShowDialog(this) == DialogResult.OK ? f.FileName : null; }));
-            _sleep.Tick += async (s, e) => { _sleep.Stop(); if (!_ready || (Visible && WindowState != FormWindowState.Minimized)) return; _web.Visible = false; try { _suspended = await _web.CoreWebView2.TrySuspendAsync(); if (_api.Tm.Visible) Wake(); } catch (Exception x) { Log.Warn("Suspend: " + x.Message); } };
+            _sleep.Tick += async (s, e) => { _sleep.Stop(); if (!_ready || (Visible && WindowState != FormWindowState.Minimized)) return; _web.Visible = false; try { _suspended = await _web.CoreWebView2.TrySuspendAsync(); Log.Info("Interface asleep: " + _suspended); if (_api.Tm.Visible) Wake(); } catch (Exception x) { Log.Warn("Suspend: " + x.Message); } };
             new Thread(() => { try { while (show.WaitOne()) Ui(Reveal); } catch (ObjectDisposedException) { } }) { IsBackground = true }.Start();
         }
         protected override void SetVisibleCore(bool v) { if (_startHidden && !_told) { if (!IsHandleCreated) CreateHandle(); _told = true; Log.Info("Started in the tray"); _api.Tm.Visible = false; _api.Start(); v = false; Confirm(); } base.SetVisibleCore(v); }
@@ -94,12 +94,12 @@ namespace Orrery.App
         void Ui(Action a) { if (IsDisposed || !IsHandleCreated) return; try { BeginInvoke(a); } catch (InvalidOperationException) { } }
         void Confirm() { if (_confirm == null) return; Log.Info("Confirming update"); Orrery.Update.Updater.Confirm(_confirm); new Thread(() => { Thread.Sleep(15000); Orrery.Update.Updater.Tidy(Application.ExecutablePath); }) { IsBackground = true }.Start(); }
         void Reveal() { _sleep.Stop(); Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Wake(); Activate(); }
-        void Wake() { _sleep.Stop(); _api.Tm.Visible = true; if (_ready) { if (!_web.Visible) _web.Visible = true; if (_suspended) { _suspended = false; try { _web.CoreWebView2.Resume(); } catch (InvalidOperationException) { } } } Post(J.Of("ev", "visible", "data", true)); }
+        void Wake() { _sleep.Stop(); Log.Info("Window open"); _api.Tm.Visible = true; if (_ready) { if (!_web.Visible) _web.Visible = true; if (_suspended) { _suspended = false; try { _web.CoreWebView2.Resume(); } catch (InvalidOperationException) { } } } Post(J.Of("ev", "visible", "data", true)); }
         void Doze() { _api.Tm.Visible = false; Post(J.Of("ev", "visible", "data", false)); _sleep.Stop(); _sleep.Start(); }
         protected override void OnResize(EventArgs e) { base.OnResize(e); if (!_ready) return; if (WindowState == FormWindowState.Minimized) Doze(); else if (!_api.Tm.Visible) Wake(); }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (!_quit && e.CloseReason == CloseReason.UserClosing && _ready && Config.Bool("closeToTray", true)) { e.Cancel = true; Hide(); Doze(); if (!Config.Bool("trayHint", false)) { Config.Change(c => c["trayHint"] = true); _api.Notify("Orrery is still running", "It watches for games from here. Right-click the icon to exit."); } return; }
+            if (!_quit && e.CloseReason == CloseReason.UserClosing && _ready && Config.Bool("closeToTray", true)) { e.Cancel = true; _web.Visible = false; Hide(); Doze(); if (!Config.Bool("trayHint", false)) { Config.Change(c => c["trayHint"] = true); _api.Notify("Orrery is still running", "It watches for games from here. Right-click the icon to exit."); } return; }
             _tray.Visible = false; _api.Dispose(); _ready = false; base.OnFormClosing(e);
         }
     }
