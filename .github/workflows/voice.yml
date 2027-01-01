@@ -1,0 +1,23 @@
+# Builds the natural voice pack once and keeps it on this project's releases page.
+# Run by hand, or by changing voice/pack.txt. It never becomes the "latest" release, so the updater ignores it.
+name: Voice pack
+on:
+  workflow_dispatch: {}
+  push: { branches: [main], paths: [voice/pack.txt] }
+permissions: { contents: write }
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect, check and publish
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          set -e; TAG=$(sed -n 1p voice/pack.txt); mkdir w pack; cd w
+          curl -fsSL --retry 4 -o m.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2; sha256sum m.tar.bz2; tar xjf m.tar.bz2; ls -la kokoro-multi-lang-v1_0
+          pip download --no-deps --only-binary=:all: --platform win_amd64 sherpa-onnx-core==2.0.4 -d . ; echo "c4ae7a06bedc35b52f1278c2dbddd5d33758ae0573a11357bcf87577c8502574  sherpa_onnx_core-2.0.4-py3-none-win_amd64.whl" | sha256sum -c; unzip -q sherpa_onnx_core*.whl 'sherpa_onnx/lib/*'
+          M=kokoro-multi-lang-v1_0; cp $M/model.onnx $M/voices.bin $M/tokens.txt $M/lexicon-gb-en.txt $M/lexicon-us-en.txt ../pack/; cp -r $M/espeak-ng-data ../pack/; cp $M/LICENSE ../pack/LICENSE-kokoro.txt || true; cp sherpa_onnx/lib/onnxruntime.dll sherpa_onnx/lib/sherpa-onnx-c-api.dll ../pack/; cp ../voice/NOTICE.txt ../pack/
+          cd ../pack && zip -qr -9 ../Orrery-voice.zip . && cd .. && ls -la Orrery-voice.zip && sha256sum Orrery-voice.zip
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --latest=false --prerelease --title "Natural voice pack" --notes-file voice/NOTICE.txt
+          gh release upload "$TAG" Orrery-voice.zip --clobber

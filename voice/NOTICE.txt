@@ -1,0 +1,9 @@
+Natural voice pack for Orrery. The app downloads this by itself when you ask for the natural voice.
+
+Contents and licences:
+- Kokoro-82M v1.0 speech model and voices by hexgrad, Apache License 2.0 - https://huggingface.co/hexgrad/Kokoro-82M
+- sherpa-onnx speech runtime by the k2-fsa project, Apache License 2.0 - https://github.com/k2-fsa/sherpa-onnx
+- ONNX Runtime by Microsoft, MIT License - https://github.com/microsoft/onnxruntime
+- espeak-ng pronunciation data, GNU GPL v3 - source: https://github.com/espeak-ng/espeak-ng
+
+The files are unmodified. They run on your own PC and send nothing anywhere.
