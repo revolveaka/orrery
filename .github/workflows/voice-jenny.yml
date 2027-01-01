@@ -1,0 +1,21 @@
+# Builds the small Irish voice add-on. It uses the program files and pronunciation data of the main voice pack.
+name: Voice add-on
+on:
+  workflow_dispatch: {}
+  push: { branches: [main], paths: [voice/jenny.txt] }
+permissions: { contents: write }
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect, check, listen and publish
+        env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+        run: |
+          set -e; TAG=$(sed -n 1p voice/jenny.txt); mkdir pack; curl -fsSL --retry 4 -o m.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_GB-jenny_dioco-medium.tar.bz2; sha256sum m.tar.bz2; tar xjf m.tar.bz2; M=vits-piper-en_GB-jenny_dioco-medium; ls -la $M; echo "== MODEL CARD"; cat $M/MODEL_CARD; echo "== END"
+          cp $M/en_GB-jenny_dioco-medium.onnx pack/jenny.onnx; cp $M/tokens.txt pack/jenny-tokens.txt; cp $M/MODEL_CARD pack/LICENSE-jenny.txt
+          pip install -q sherpa-onnx==1.13.8 numpy; curl -fsSL --retry 4 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.en.tar.bz2 | tar xj; python3 voice/listen_jenny.py $M sherpa-onnx-whisper-base.en
+          (cd pack && zip -qr -9 ../Orrery-voice-jenny.zip .); ls -la Orrery-voice-jenny.zip; sha256sum Orrery-voice-jenny.zip
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --latest=false --prerelease --title "Irish voice add-on" --notes-file voice/NOTICE-jenny.txt
+          gh release upload "$TAG" Orrery-voice-jenny.zip --clobber

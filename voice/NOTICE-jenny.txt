@@ -1,0 +1,4 @@
+Irish voice add-on for Orrery. Voice: Jenny (Dioco).
+
+- Recordings: the Jenny TTS dataset by Dioco - https://github.com/dioco-group/jenny-tts-dataset
+- Model: Piper en_GB jenny_dioco medium - https://github.com/rhasspy/piper and https://huggingface.co/rhasspy/piper-voices
