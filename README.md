@@ -34,7 +34,7 @@ It targets .NET Framework 4.8 instead of modern .NET because every Windows 10 an
 
 Vesper reports every change out loud and in the chat panel. Each message has two separate parts: the fact, worded from the undo journal or a live reading, and a remark picked from `Lines.cs`. `tests/run.sh` fails if a remark contains a figure.
 
-She speaks through the voices installed in Windows, offline. Open conversation is optional and off by default. With Claude, your messages, recent chat, live readings, hardware, the change list and the names of your biggest programs go to Anthropic under your own API key, which is encrypted for your Windows account. With Ollama, nothing leaves the PC. An AI can only offer buttons from a fixed list. It cannot change anything.
+She speaks through the voices installed in Windows, or through an optional natural voice (Kokoro, one download of 339 MB, pinned by fingerprint). Both work offline. The natural voice runs in its own process, which is unloaded when idle and during games. Open conversation is optional and off by default. With Claude, your messages, recent chat, live readings, hardware, the change list and the names of your biggest programs go to Anthropic under your own API key, which is encrypted for your Windows account. With Ollama, nothing leaves the PC. An AI can only offer buttons from a fixed list. It cannot change anything.
 
 ### Administrator rights
 
@@ -56,4 +56,4 @@ On Windows: `cd webui && npm install && bash build.sh`, then `dotnet build -c Re
 
 ## Third-party parts
 
-Three.js (MIT), Saira typeface (SIL OFL 1.1), Microsoft WebView2 SDK (Microsoft licence, unmodified signed files).
+Three.js (MIT), Saira typeface (SIL OFL 1.1), Microsoft WebView2 SDK (Microsoft licence, unmodified signed files). The optional voice pack has its own notice in `voice/NOTICE.txt`.

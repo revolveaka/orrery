@@ -13,7 +13,9 @@ namespace Orrery.Assistant
     {
         sealed class Job { public string Text; public bool Force; }
         readonly LinkedList<Job> _q = new LinkedList<Job>(); readonly object _gate = new object(); readonly AutoResetEvent _wake = new AutoResetEvent(false); Thread _t; volatile bool _stop, _quit; List<J> _voices = new List<J>(); readonly ManualResetEvent _listed = new ManualResetEvent(false);
-        object _v; readonly List<object> _tokens = new List<object>(); public volatile bool Available; public event Action<bool, string> Speaking;
+        object _v; readonly List<object> _tokens = new List<object>(); public volatile bool Available; public readonly NaturalVoice Natural = new NaturalVoice(); public volatile bool Quiet;
+        /// <summary>Speaker number of the chosen natural voice, or -1 for a Windows voice.</summary>
+        public static int Person() { if (!VoicePack.Installed) return -1; string id = Config.Str("voiceId", ""); if (id == "") return 26; int n; return id.StartsWith("natural:", StringComparison.Ordinal) && int.TryParse(id.Substring(8), out n) && VoicePack.People.Any(p => p[0] == n.ToString()) ? n : -1; } public event Action<bool, string> Speaking;
         // Dry and female first, then the butler, then anything that speaks English.
         static readonly string[] Prefer = { "Sonia", "Libby", "Hazel", "Susan", "George", "Ryan", "Catherine", "Zira", "Aria", "Jenny", "David", "Mark" };
 
@@ -60,6 +62,9 @@ namespace Orrery.Assistant
                 _wake.WaitOne(); while (!_quit)
                 {
                     Job job; lock (_gate) { _stop = false; if (_q.Count == 0) break; job = _q.First.Value; _q.RemoveFirst(); } if (!job.Force && !Config.Bool("voiceOn", true)) continue;
+                    int who = Person();
+                    if (who >= 0) try { Natural.Say(Plain(job.Text), who, 1 + Clamp(Config.Int("voiceRate", 0), -5, 6) * .06, Clamp(Config.Int("voicePitch", -3), -10, 10), Clamp(Config.Int("voiceVolume", 80), 0, 100), () => _stop || _quit, () => Raise(true, null)); Raise(false, null); _lastError = null; if (Quiet) Natural.Close(); continue; }
+                        catch (Exception e) { Raise(false, null); string why = Inner(e); if (why != _lastError) Log.Warn("Natural voice failed, using Windows speech: " + why); _lastError = why; }
                     // With no usable Windows voice the interface gets the text and tries its own speech instead.
                     if (!Available) { Raise(false, job.Text); continue; }
                     try
@@ -84,12 +89,14 @@ namespace Orrery.Assistant
         }
         void Raise(bool on, string fallback) { var h = Speaking; if (h != null) h(on, fallback); }
         static int Clamp(int v, int a, int b) { return Math.Max(a, Math.Min(b, v)); }
+        /// <summary>The natural voice reads abbreviations properly by itself, so only symbols are spelled out.</summary>
+        public static string Plain(string s) { return Readable(s).Replace("F P S", "FPS").Replace("G P U", "GPU").Replace("C P U", "CPU").Replace("D N S", "DNS"); }
         /// <summary>Spells out units and symbols that voices stumble over.</summary>
         public static string Readable(string s)
         {
             s = Regex.Replace(s, @"(?<=\d) ?MB\b", " megabytes"); s = Regex.Replace(s, @"(?<=\d) ?GB\b", " gigabytes"); s = Regex.Replace(s, @"(?<=\d) ?ms\b", " milliseconds"); s = Regex.Replace(s, @"(?<=\d) ?°C", " degrees"); s = Regex.Replace(s, @"(?<=\d) ?Hz\b", " hertz"); s = Regex.Replace(s, @"(?<=\d) ?W\b", " watts"); s = Regex.Replace(s, @"(\d) ?MT/s", "$1 megatransfers"); s = Regex.Replace(s, @"(\d+)%", "$1 percent");
             return Regex.Replace(s.Replace(" / 100", " out of 100").Replace("FPS", "F P S").Replace("GPU", "G P U").Replace("CPU", "C P U").Replace("DNS", "D N S").Replace("&", " and "), @"\s+", " ").Trim();
         }
-        public void Dispose() { _quit = true; Hush(); if (_t != null) _t.Join(1000); }
+        public void Dispose() { _quit = true; Natural.Dispose(); Hush(); if (_t != null) _t.Join(1000); }
     }
 }

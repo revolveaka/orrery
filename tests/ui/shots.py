@@ -29,6 +29,8 @@ with sync_playwright() as p:
         n=page(1200,740); n.click('.her'); n.wait_for_timeout(900); shot(n,'chat-small'); print('nav overflow', n.evaluate("(()=>{const a=document.querySelector('nav button:last-child').getBoundingClientRect(),b=document.querySelector('.hstat').getBoundingClientRect();return [a.right,b.left]})()"))
     if 'upd' in want:
         q=page(); go(q,'settings'); q.click('.tabs button[data-id=prefs]'); q.wait_for_timeout(500); shot(q,'updates'); w=page(1440,860,'welcome'); shot(w,'welcome')
+    if 'voice' in want:
+        q=page(1440,860,'scanned'); go(q,'settings'); q.click('.tabs button[data-id=assistant]'); q.wait_for_timeout(700); shot(q,'v1'); q.click('.item .btn.main'); q.wait_for_timeout(1500); shot(q,'v2'); q=page(1440,860,'nat'); go(q,'settings'); q.click('.tabs button[data-id=assistant]'); q.wait_for_timeout(700); shot(q,'v3'); go(q,'games'); q.click('.tabs button[data-id=library]'); q.wait_for_timeout(600); shot(q,'v4')
     if 'tiny' in want:
         q=page(984,640); shot(q,'tiny'); q=page(1100,700); q.click('.her'); q.wait_for_timeout(900); shot(q,'tiny-chat')
     print('ERRORS',errs)

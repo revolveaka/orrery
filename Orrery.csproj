@@ -8,7 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="src\**\*.cs" />
-    <Reference Include="System.Management" /><Reference Include="System.ServiceProcess" /><Reference Include="System.Security" />
+    <Reference Include="System.Management" /><Reference Include="System.ServiceProcess" /><Reference Include="System.Security" /><Reference Include="System.IO.Compression" />
     <Reference Include="Microsoft.Web.WebView2.Core"><HintPath>lib\Microsoft.Web.WebView2.Core.dll</HintPath><Private>false</Private></Reference><Reference Include="Microsoft.Web.WebView2.WinForms"><HintPath>lib\Microsoft.Web.WebView2.WinForms.dll</HintPath><Private>false</Private></Reference>
     <PackageReference Condition="'$(NoNuget)' != '1'" Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
     <EmbeddedResource Include="lib\*.dll" LogicalName="lib/%(Filename)%(Extension)" /><EmbeddedResource Include="ui\*" LogicalName="ui/%(Filename)%(Extension)" />

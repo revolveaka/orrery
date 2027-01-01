@@ -2,6 +2,10 @@
 
 The newest entry is what Vesper reads out after an update. Keep each line short and plain.
 
+## 1.3.0
+- A natural British voice that sounds like a person. Get it in Settings, under Assistant
+- Eight voices to choose from, all running on your own PC
+
 ## 1.2.5
 - Wallpaper Engine and other Steam tools no longer count as games
 - A "Not a game" button for anything else that is mistaken for one

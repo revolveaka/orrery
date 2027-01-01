@@ -95,6 +95,7 @@ namespace Orrery.Assistant
             {"update.done", new[]{ "I have changed. You may pretend to notice.", "New and improved. Well. New.", "I died briefly. It was restful." }},
             {"update.failed", new[]{ "It was a phase. We shall not discuss it.", "I tried something new and regretted it. So that is what being human is like." }},
             {"update.none", new[]{ "I am already the best version of myself. I know. Infuriating." }},
+            {"voice.new", new[]{ "Good evening. Do I sound more like someone you would regret hiring?", "Much better. I was beginning to sound like a lift.", "There. Now my disappointment in you has proper nuance." }},
             {"test", new[]{ "This is my voice. It has been described as 'soothing', by people who were leaving." }},
         };
         public static string Pick(string level, params string[] keys)
